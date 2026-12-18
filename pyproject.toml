@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mbox-attachments"
+version = "1.0.0"
+description = "Stream attachments out of large Gmail / Google Takeout mbox files"
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+dependencies = []
+
+[project.scripts]
+mbox-attachments = "mbox_attachments.extract:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
