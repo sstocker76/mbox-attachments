@@ -80,9 +80,14 @@ def safe_name(name: str, fallback: str) -> str:
     name = BAD_FILENAME_CHARS.sub("_", name).strip(" .")
     if not name:
         return fallback
-    if len(name) > 150:
-        suffix = Path(name).suffix[:20]
-        name = name[: 150 - len(suffix)] + suffix
+    # Leave room for unique_path's numeric suffix on filesystems with
+    # a 255-byte component limit, even when characters span several bytes.
+    if len(name) > 150 or len(name.encode("utf-8")) > 240:
+        path = Path(name)
+        suffix = path.suffix[:20]
+        stem = path.stem[: 150 - len(suffix)]
+        budget = 240 - len(suffix.encode("utf-8"))
+        name = stem.encode("utf-8")[:budget].decode("utf-8", errors="ignore") + suffix
     return name
 
 

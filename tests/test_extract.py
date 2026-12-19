@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import closing
 from email.message import EmailMessage
 from pathlib import Path
 
@@ -37,6 +38,22 @@ class ExtractTests(unittest.TestCase):
             self.run_cli(str(tmp / "t.mbox"), "-o", str(tmp / "out"), "--organize", "month")
             self.assertTrue(list((tmp / "out" / "2018" / "2018-01").glob("*.pdf")))
             self.assertEqual(len(list((tmp / "out").rglob("*.pdf"))), 3)
+
+    def test_long_utf8_filenames_keep_both_attachments(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            msg = EmailMessage()
+            msg.set_content("hello")
+            for payload in (b"first", b"second"):
+                msg.add_attachment(payload, maintype="application", subtype="pdf",
+                                   filename="日" * 100 + ".pdf")
+            with closing(mailbox.mbox(str(tmp / "t.mbox"))) as mb:
+                mb.add(msg)
+            self.run_cli(str(tmp / "t.mbox"), "-o", str(tmp / "out"))
+            files = list((tmp / "out").glob("*.pdf"))
+            self.assertCountEqual([p.read_bytes() for p in files], [b"first", b"second"])
+            for path in files:
+                self.assertLessEqual(len(path.name.encode("utf-8")), 255)
 
     def test_dedupe(self):
         with tempfile.TemporaryDirectory() as tmp:
